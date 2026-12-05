@@ -18,14 +18,14 @@ In this case, you need to ensure you have added the required dependencies to you
 <dependency>
     <groupId>org.apache.httpcomponents.client5</groupId>
     <artifactId>httpclient5</artifactId>
-    <version>5.6.2</version>
+    <version>5.6.5</version>
 </dependency>
 ```
 
 <!--Gradle-->
 
 ```groovy
-implementation 'org.apache.httpcomponents.client5:httpclient5:5.6.2'
+implementation 'org.apache.httpcomponents.client5:httpclient5:5.6.5'
 ```
 <!--END_DOCUSAURUS_CODE_TABS-->
 
