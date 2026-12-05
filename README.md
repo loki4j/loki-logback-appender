@@ -2,7 +2,7 @@
 
 ![Build](https://img.shields.io/github/actions/workflow/status/loki4j/loki-logback-appender/build-and-test.yaml?branch=main)
 ![Maven Central](https://img.shields.io/maven-central/v/com.github.loki4j/loki-logback-appender?label=mvn&color=blue)
-[![Downloads](https://img.shields.io/badge/downloads-357.2K/mo-orange)](https://mvnrepository.com/artifact/com.github.loki4j/loki-logback-appender)
+![Downloads](https://api.scarf.sh/v2/packages/Loki4j/ef976d7c-8f6b-4938-ad93-84ed938aabe8/downloads-badge)
 [![Sponsor](https://img.shields.io/badge/sponsor-%E2%9D%A4-db61a2)](https://loki4j.github.io/loki-logback-appender/supportus)
 
 Loki4j aims to be the fastest and the most lightweight implementation of
