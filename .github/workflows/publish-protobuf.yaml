@@ -25,8 +25,13 @@ jobs:
           echo "Checking already published versions of loki-protobuf-${VER}..."
           UNPUB='{"pbver":['
 
-          while read PBVER; 
-          do 
+          # `|| [ -n "$PBVER" ]` handles a last line without trailing \n
+          while IFS= read -r PBVER || [ -n "$PBVER" ];
+          do
+            # Trim whitespace (incl. \r) and skip empty lines
+            PBVER=$(echo "${PBVER}" | tr -d '[:space:]')
+            [ -z "${PBVER}" ] && continue
+
             if ! curl --silent --head --output /dev/null --fail \
                 "${LOKI4J_MVN_PATH}/loki-protobuf/${VER}_pb${PBVER}.0/loki-protobuf-${VER}_pb${PBVER}.0.jar"; then
               echo "${PBVER} is not published"
