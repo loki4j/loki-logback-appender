@@ -7,30 +7,34 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.InetSocketAddress;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 public class LokiHttpServerMock {
-    public List<byte[]> batches = new ArrayList<>();
-    public volatile byte[] lastBatch;
-    public volatile Map<String, List<String>> lastHeaders;
+
+    public record Batch(Map<String, List<String>> headers, byte[] body) {}
+
+    public final List<Batch> batches = new CopyOnWriteArrayList<>();
+    public volatile Batch lastBatch;
 
     private final HttpServer server;
 
     public LokiHttpServerMock(int port) throws IOException {
         server = HttpServer.create(new InetSocketAddress(port), 0);
         server.createContext("/loki/api/v1/push", httpExchange -> {
-            lastHeaders = httpExchange.getRequestHeaders();
+            var headers = httpExchange.getRequestHeaders();
             try (var is = httpExchange.getRequestBody()) {
-                lastBatch = getBytesFromInputStream(is); //is.readAllBytes();
-                batches.add(lastBatch);
+                var body = bytesFromInputStream(is); //is.readAllBytes();
+                var batch = new Batch(headers, body);
+                batches.add(batch);
+                lastBatch = batch;
             }
             httpExchange.sendResponseHeaders(HttpStatus.NO_CONTENT, -1);
         });
     }
 
-    public static byte[] getBytesFromInputStream(InputStream is) throws IOException {
+    private static byte[] bytesFromInputStream(InputStream is) throws IOException {
         ByteArrayOutputStream os = new ByteArrayOutputStream();
         byte[] buffer = new byte[0xFFFF];
         for (int len = is.read(buffer); len != -1; len = is.read(buffer)) {
