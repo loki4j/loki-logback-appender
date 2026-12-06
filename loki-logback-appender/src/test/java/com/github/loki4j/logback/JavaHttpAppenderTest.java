@@ -50,7 +50,7 @@ public class JavaHttpAppenderTest {
 
             a.append(events[2]);
             a.waitAllAppended();
-            assertEquals(expected, StringPayload.parse(mockLoki.lastBatch), "http send");
+            assertEquals(expected, StringPayload.parse(mockLoki.lastBatch.body()), "http send");
             return null;
         });
     }
@@ -66,7 +66,7 @@ public class JavaHttpAppenderTest {
 
             a.append(events[2]);
             a.waitAllAppended();
-            assertEquals(expected, StringPayload.parse(mockLoki.lastBatch), "http send");
+            assertEquals(expected, StringPayload.parse(mockLoki.lastBatch.body()), "http send");
             return null;
         });
     }
@@ -78,8 +78,8 @@ public class JavaHttpAppenderTest {
         withAppender(appender(batch(3, 1000L), http), a -> {
             a.append(events);
             a.waitAllAppended();
-            assertEquals(expected, StringPayload.parse(mockLoki.lastBatch), "http send");
-            assertTrue(mockLoki.lastHeaders
+            assertEquals(expected, StringPayload.parse(mockLoki.lastBatch.body()), "http send");
+            assertTrue(mockLoki.lastBatch.headers()
                 .get(HttpHeader.X_SCOPE_ORGID)
                 .contains("tenant1"));
             return null;

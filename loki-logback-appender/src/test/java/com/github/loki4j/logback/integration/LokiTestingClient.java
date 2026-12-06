@@ -165,53 +165,22 @@ public class LokiTestingClient {
         assertEquals("success", resp.status, lbl + " status");
         assertEquals("streams", resp.data.resultType, lbl + " result type");
         assertEquals(
-                req.streams.stream().map(s -> s.stream).collect(toSet()),
-                resp.data.result.stream().map(s -> s.stream).collect(toSet()),
+                req.streams.stream().map(Stream::stream).collect(toSet()),
+                resp.data.result.stream().map(Stream::stream).collect(toSet()),
                 lbl + " stream");
         assertEquals(
-                req.streams.stream().mapToInt(s -> s.values.size()).sum(),
-                resp.data.result.stream().mapToInt(s -> s.values.size()).sum(),
+                req.streams.stream().mapToInt(s -> s.values().size()).sum(),
+                resp.data.result.stream().mapToInt(s -> s.values().size()).sum(),
                 lbl + " event count");
         assertEquals(req.streams, resp.data.result, lbl + " content");
     }
 
-    public static class Stream {
-        public Map<String, String> stream;
-        public List<List<String>> values;
+    public record Stream(Map<String, String> stream, List<List<String>> values) {
         @Override
         public String toString() {
             return String.format("Stream [stream=\n%s,values=\n\t%s]",
                 stream,
                 String.join("\n\t", values.stream().map(x -> x.toString()).collect(Collectors.toList())));
-        }
-        @Override
-        public int hashCode() {
-            final int prime = 31;
-            int result = 1;
-            result = prime * result + ((stream == null) ? 0 : stream.hashCode());
-            result = prime * result + ((values == null) ? 0 : values.hashCode());
-            return result;
-        }
-        @Override
-        public boolean equals(Object obj) {
-            if (this == obj)
-                return true;
-            if (obj == null)
-                return false;
-            if (getClass() != obj.getClass())
-                return false;
-            Stream other = (Stream) obj;
-            if (stream == null) {
-                if (other.stream != null)
-                    return false;
-            } else if (!stream.equals(other.stream))
-                return false;
-            if (values == null) {
-                if (other.values != null)
-                    return false;
-            } else if (!values.equals(other.values))
-                return false;
-            return true;
         }
     }
     public static class LokiRequest {
