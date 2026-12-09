@@ -117,7 +117,7 @@ const siteConfig = {
   repoUrl: ghUrl,
   startDoc: defaultDoc,
 
-  artifactVersion: '2.1.0',
+  artifactVersion: '2.1.1',
 };
 
 module.exports = siteConfig;
