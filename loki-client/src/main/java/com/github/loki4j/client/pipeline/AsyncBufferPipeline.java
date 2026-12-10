@@ -303,13 +303,12 @@ public final class AsyncBufferPipeline {
     private void runSendLoop() {
         while (started) {
             try {
-                BinaryBatch batch = sendQueue.borrowBuffer();
+                BinaryBatch batch = borrowBatch();
                 while(started && batch == null) {
                     LockSupport.parkNanos(this, parkTimeoutNs);
-                    batch = sendQueue.borrowBuffer();
+                    batch = borrowBatch();
                 }
                 if (!started) return;
-                isSendRunning = true;
                 sendStep(batch);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
@@ -318,6 +317,19 @@ public final class AsyncBufferPipeline {
                 isSendRunning = false;
             }
         }
+    }
+
+    /**
+     * Takes the next batch off the send queue. The sender is flagged as running before the batch
+     * leaves the queue, so {@link #waitPipelineIsEmpty(long)} always sees the batch either in the
+     * queue or in the sender, never in neither.
+     */
+    private BinaryBatch borrowBatch() {
+        isSendRunning = true;
+        var batch = sendQueue.borrowBuffer();
+        if (batch == null)
+            isSendRunning = false;
+        return batch;
     }
 
     private void encodeStep(LogRecordBatch batch) throws InterruptedException {
