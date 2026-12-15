@@ -3,6 +3,7 @@ package com.github.loki4j.client.pipeline;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 
+import com.github.loki4j.client.batch.ByteBufferQueue;
 import com.github.loki4j.client.http.HttpConfig;
 import com.github.loki4j.client.http.JavaHttpClient;
 import com.github.loki4j.client.http.Loki4jHttpClient;
@@ -69,6 +70,13 @@ public class PipelineConfig {
      * When the queue is full, incoming log events are dropped.
      */
     public final long sendQueueMaxBytes;
+
+    /**
+     * A factory for the send queue.
+     * Arguments are the max number of bytes to keep in the queue and a factory for its buffers.
+     * Intended for tests: the default should not be changed in production.
+     */
+    public final BiFunction<Long, ByteBufferFactory, ByteBufferQueue> sendQueueFactory;
 
     /**
      * Max number of attempts to send a batch to Loki before it will be dropped.
@@ -151,6 +159,7 @@ public class PipelineConfig {
             long batchTimeoutMs,
             boolean staticLabels,
             long sendQueueMaxBytes,
+            BiFunction<Long, ByteBufferFactory, ByteBufferQueue> sendQueueFactory,
             int maxRetries,
             long minRetryBackoffMs,
             long maxRetryBackoffMs,
@@ -169,6 +178,7 @@ public class PipelineConfig {
         this.batchTimeoutMs = batchTimeoutMs;
         this.staticLabels = staticLabels;
         this.sendQueueMaxBytes = sendQueueMaxBytes;
+        this.sendQueueFactory = sendQueueFactory;
         this.maxRetries = maxRetries;
         this.minRetryBackoffMs = minRetryBackoffMs;
         this.maxRetryBackoffMs = maxRetryBackoffMs;
@@ -196,6 +206,7 @@ public class PipelineConfig {
         private long batchTimeoutMs = 60 * 1000;
         private boolean staticLabels = false;
         private long sendQueueMaxBytes = batchMaxBytes * 10;
+        private BiFunction<Long, ByteBufferFactory, ByteBufferQueue> sendQueueFactory = ByteBufferQueue::new;
         private int maxRetries = 2;
         private long minRetryBackoffMs = 500;
         private long maxRetryBackoffMs = 60 * 1000;
@@ -218,6 +229,7 @@ public class PipelineConfig {
                     batchTimeoutMs,
                     staticLabels,
                     sendQueueMaxBytes,
+                    sendQueueFactory,
                     maxRetries,
                     minRetryBackoffMs,
                     maxRetryBackoffMs,
@@ -260,6 +272,11 @@ public class PipelineConfig {
 
         public Builder setSendQueueMaxBytes(long sendQueueMaxBytes) {
             this.sendQueueMaxBytes = sendQueueMaxBytes;
+            return this;
+        }
+
+        public Builder setSendQueueFactory(BiFunction<Long, ByteBufferFactory, ByteBufferQueue> sendQueueFactory) {
+            this.sendQueueFactory = sendQueueFactory;
             return this;
         }
 

@@ -170,7 +170,7 @@ public final class AsyncBufferPipeline {
         batcher = new Batcher(conf.batchMaxItems, conf.batchMaxBytes, conf.batchTimeoutMs);
         recordComparator = logRecordComparator;
         writer = conf.writerFactory.factory.apply(conf.batchMaxBytes, bufferFactory);
-        sendQueue = new ByteBufferQueue(conf.sendQueueMaxBytes, bufferFactory);
+        sendQueue = conf.sendQueueFactory.apply(conf.sendQueueMaxBytes, bufferFactory);
         httpClient = conf.httpClientFactory.apply(conf.httpConfig);
         backoffMs = new ExponentialBackoff(conf.minRetryBackoffMs, conf.maxRetryBackoffMs);
         jitterMs = new Jitter(conf.maxRetryJitterMs);
@@ -303,13 +303,13 @@ public final class AsyncBufferPipeline {
     private void runSendLoop() {
         while (started) {
             try {
-                BinaryBatch batch = sendQueue.borrowBuffer();
-                while(started && batch == null) {
+                while (started && sendQueue.isEmpty()) {
                     LockSupport.parkNanos(this, parkTimeoutNs);
-                    batch = sendQueue.borrowBuffer();
                 }
                 if (!started) return;
                 isSendRunning = true;
+                var batch = sendQueue.borrowBuffer();
+                if (batch == null) continue;
                 sendStep(batch);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
