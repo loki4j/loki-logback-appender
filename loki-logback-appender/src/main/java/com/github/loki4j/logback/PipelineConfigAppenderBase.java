@@ -1,10 +1,13 @@
 package com.github.loki4j.logback;
 
 import java.util.Optional;
+import java.util.function.BiFunction;
 
+import com.github.loki4j.client.batch.ByteBufferQueue;
 import com.github.loki4j.client.http.HttpConfig;
 import com.github.loki4j.client.pipeline.PipelineConfig;
 import com.github.loki4j.client.pipeline.PipelineConfig.WriterFactory;
+import com.github.loki4j.client.util.ByteBufferFactory;
 
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.UnsynchronizedAppenderBase;
@@ -65,6 +68,7 @@ public abstract class PipelineConfigAppenderBase extends UnsynchronizedAppenderB
                 .setBatchTimeoutMs(batch.timeoutMs)
                 .setStaticLabels(batch.staticLabels)
                 .setSendQueueMaxBytes(effectiveSendQueueMaxBytes)
+                .setSendQueueFactory(batch.sendQueueFactory)
                 .setInternalQueuesCheckTimeoutMs(batch.internalQueuesCheckTimeoutMs)
                 .setUseDirectBuffers(batch.useDirectBuffers)
                 .setDrainOnStop(batch.drainOnStop)
@@ -134,6 +138,12 @@ public abstract class PipelineConfigAppenderBase extends UnsynchronizedAppenderB
          * When the queue is full, incoming log events are dropped.
          */
         long sendQueueMaxBytes = maxBytes * 10;
+
+        /**
+         * A factory for the send queue.
+         * Intended for tests: it has no setter, so it can not be set from the XML config.
+         */
+        BiFunction<Long, ByteBufferFactory, ByteBufferQueue> sendQueueFactory = ByteBufferQueue::new;
 
         /**
          * A timeout for Loki4j threads to sleep if encode or send queues are empty.

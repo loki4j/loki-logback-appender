@@ -5,11 +5,16 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.BrokenBarrierException;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
 import org.junit.jupiter.api.Test;
 
+import com.github.loki4j.client.batch.BinaryBatch;
+import com.github.loki4j.client.batch.ByteBufferQueue;
 import com.github.loki4j.client.pipeline.PipelineConfig;
 import com.github.loki4j.client.util.OrderedMap;
 import com.github.loki4j.logback.Generators.WrappingHttpSender;
@@ -105,6 +110,58 @@ public class Loki4jAppenderTest {
 
         appender.stop();
         assertEquals(expected, StringPayload.parse(sender.lastSendData()), "batchTimeout");
+    }
+
+    @Test
+    public void testDrainOnStopWhileSenderHoldsBatch() throws Exception {
+        // the sender is paused right after it takes the batch off the send queue,
+        // stop() must wait for that batch to be sent
+        var polled = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        var batchCfg = batch(3, 4000L);
+        batchCfg.setInternalQueuesCheckTimeoutMs(5);
+        batchCfg.sendQueueFactory = (maxBytes, bufferFactory) -> new ByteBufferQueue(maxBytes, bufferFactory) {
+            @Override
+            public BinaryBatch borrowBuffer() {
+                var batch = super.borrowBuffer();
+                if (batch != null && polled.getCount() > 0) {
+                    polled.countDown();
+                    try {
+                        release.await();
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                }
+                return batch;
+            }
+        };
+        var sender = dummySender();
+        var appender = appender(batchCfg, http(sender));
+        appender.start();
+
+        CompletableFuture<Void> stop = null;
+        var stoppedWhileHeld = false;
+        try {
+            appender.append(events[0]);
+            appender.append(events[1]);
+            appender.append(events[2]);
+            assertTrue(polled.await(300, TimeUnit.MILLISECONDS), "sender took the batch off the queue");
+
+            stop = CompletableFuture.runAsync(appender::stop);
+            try {
+                stop.get(100, TimeUnit.MILLISECONDS);
+                stoppedWhileHeld = true;
+            } catch (TimeoutException e) {
+                // expected: stop() waits for the batch held by the sender
+            }
+        } finally {
+            release.countDown();
+            if (stop == null) appender.stop();
+        }
+        stop.get(300, TimeUnit.MILLISECONDS);
+
+        assertFalse(stoppedWhileHeld, "stop() returned while the sender held a batch");
+        assertEquals(expected, StringPayload.parse(sender.lastSendData()), "the held batch was sent");
     }
 
     @Test
